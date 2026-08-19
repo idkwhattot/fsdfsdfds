@@ -1,0 +1,257 @@
+-- 🌟 SODA.LOL - OTH TEST
+-- Tests ONLY the OTH library
+
+print("╔══════════════════════════════════════╗")
+print("║        🧪 SODA.LOL OTH TEST          ║")
+print("╚══════════════════════════════════════╝")
+
+local passed = 0
+local failed = 0
+
+local function test(name, callback)
+    local ok, result = pcall(callback)
+
+    if ok then
+        passed += 1
+        print("✅ " .. name .. " | " .. tostring(result or "Passed"))
+    else
+        failed += 1
+        warn("❌ " .. name .. " | " .. tostring(result))
+    end
+end
+
+local function section(name)
+    print("")
+    print("━━━━━━ " .. name .. " ━━━━━━")
+end
+
+
+-- 📦 Library
+section("📦 Library")
+
+test("oth exists", function()
+    assert(type(oth) == "table", "oth is missing")
+    return "Loaded"
+end)
+
+test("oth.hook exists", function()
+    assert(type(oth.hook) == "function", "missing")
+end)
+
+test("oth.unhook exists", function()
+    assert(type(oth.unhook) == "function", "missing")
+end)
+
+test("oth.get_original_thread exists", function()
+    assert(type(oth.get_original_thread) == "function", "missing")
+end)
+
+test("oth.get_root_callback exists", function()
+    assert(type(oth.get_root_callback) == "function", "missing")
+end)
+
+test("oth.is_hook_thread exists", function()
+    assert(type(oth.is_hook_thread) == "function", "missing")
+end)
+
+
+-- 🔍 Initial state
+section("🔍 Initial State")
+
+test("is_hook_thread()", function()
+    assert(oth.is_hook_thread() == false, "should be false")
+    return "false"
+end)
+
+test("get_original_thread()", function()
+    assert(oth.get_original_thread() == nil, "should be nil")
+    return "nil"
+end)
+
+test("get_root_callback()", function()
+    assert(oth.get_root_callback() == nil, "should be nil")
+    return "nil"
+end)
+
+
+-- 🪝 Hook
+section("🪝 Hook")
+
+local oldPrint = print
+local hookCalled = false
+
+local hookIsHookThread
+local rootCallback
+local originalThread
+
+local hook = function(...)
+    hookCalled = true
+
+    -- 🔍 Check hook state
+    hookIsHookThread = oth.is_hook_thread()
+
+    -- 🌳 Get original callback
+    rootCallback = oth.get_root_callback()
+
+    -- 🧵 Get original thread
+    originalThread = oth.get_original_thread()
+
+    return oldPrint(...)
+end
+
+test("oth.hook()", function()
+    local original = oth.hook(oldPrint, hook)
+
+    assert(type(original) == "function", "didn't return original")
+
+    return "Hook installed"
+end)
+
+
+-- 🚀 Execute hook
+section("🚀 Hook Execution")
+
+test("Hook executes", function()
+    hookCalled = false
+
+    print("   📢 Hello from OTH hook!")
+
+    assert(hookCalled == true, "hook wasn't called")
+
+    return "Hook called"
+end)
+
+test("is_hook_thread() inside hook", function()
+    assert(
+        hookIsHookThread == true,
+        "expected true"
+    )
+
+    return "true"
+end)
+
+test("get_root_callback()", function()
+    assert(
+        type(rootCallback) == "function",
+        "didn't return function"
+    )
+
+    return "Function returned"
+end)
+
+test("get_original_thread()", function()
+    assert(
+        originalThread ~= nil,
+        "returned nil"
+    )
+
+    return tostring(originalThread)
+end)
+
+
+-- 🔁 Duplicate hook
+section("🔁 Duplicate Hook")
+
+test("Duplicate hook rejected", function()
+    local ok = pcall(function()
+        oth.hook(
+            oldPrint,
+            function(...)
+                return oldPrint(...)
+            end
+        )
+    end)
+
+    assert(
+        ok == false,
+        "duplicate hook was accepted"
+    )
+
+    return "Correctly rejected"
+end)
+
+
+-- 🔓 Unhook
+section("🔓 Unhook")
+
+test("oth.unhook()", function()
+    local result = oth.unhook(oldPrint)
+
+    assert(
+        result == true,
+        "expected true"
+    )
+
+    return "Unhooked"
+end)
+
+
+-- ♻️ Verify restoration
+section("♻️ Restoration")
+
+hookCalled = false
+
+test("Original function restored", function()
+    print("   📢 This should NOT be hooked!")
+
+    assert(
+        hookCalled == false,
+        "hook is still active"
+    )
+
+    return "Restored"
+end)
+
+test("is_hook_thread() after unhook", function()
+    assert(
+        oth.is_hook_thread() == false,
+        "should be false"
+    )
+
+    return "false"
+end)
+
+test("get_root_callback() after unhook", function()
+    assert(
+        oth.get_root_callback() == nil,
+        "should be nil"
+    )
+
+    return "nil"
+end)
+
+test("get_original_thread() after unhook", function()
+    assert(
+        oth.get_original_thread() == nil,
+        "should be nil"
+    )
+
+    return "nil"
+end)
+
+
+-- 📊 Results
+section("📊 Results")
+
+local total = passed + failed
+local percentage = total > 0
+    and (passed / total) * 100
+    or 0
+
+print("")
+print("🧪 Total:  " .. total)
+print("✅ Passed: " .. passed)
+print("❌ Failed: " .. failed)
+print("📈 Score:  " .. string.format("%.2f%%", percentage))
+print("")
+
+if failed == 0 then
+    print("🎉 OTH TEST PASSED 100%!")
+else
+    print("⚠️ OTH TEST FINISHED WITH FAILURES")
+end
+
+print("")
+print("╔══════════════════════════════════════╗")
+print("║          🏁 TEST COMPLETE            ║")
+print("╚══════════════════════════════════════╝")
